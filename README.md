@@ -84,6 +84,8 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 Open [localhost](http://127.0.0.1:8000/) for the local explorer. Use Node 20+ for JavaScript tests. Tests include mocked API responses and hand-checked fixtures. The small example set checks for regressions and cannot measure accuracy across university websites.
 
+The optional [browser check](tools/check_explorer.py) runs against a local server at desktop and mobile widths. With Playwright and Chrome installed, run `python tools/check_explorer.py`. It checks audience switching, search, persistence, exports, input validation, and the JSON round trip.
+
 Contributions are welcome. A useful parser change starts with a small, anonymized example and a failing test showing which instruction crossed an audience boundary.
 
 Built by [Kato Thompkins](https://github.com/Kato-MT) with AI assistance. Independent student project. [MIT license](LICENSE) for original code. Third-party excerpts belong to their respective sources.
