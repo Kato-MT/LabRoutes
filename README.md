@@ -72,6 +72,22 @@ The [eight example routes](docs/catalog.json) are a dated teaching set. They are
 - The [browser preview](docs/preview.js) is a lightweight local implementation. It supports pasted text with recognizable headings. The parsers share regression examples, but may differ on unseen pages. The hosted explorer only fetches the bundled catalog. It never sends your inputs to Firecrawl. The URL option generates a terminal command.
 - Saved example IDs use local browser storage. Imported and pasted data stays in the tab until reload unless you export it. Treat exported snapshots as private. Live CLI requests send queries or public URLs to Firecrawl. Never scan private links or upload application records.
 
+## Full-page check
+
+A short excerpt can hide a parsing mistake. In the first full-page pass, a series of headings separated Clarkson’s deadline from the program title. Both parsers now preserve the surrounding undergraduate context across program detail headings and stop at a different student group.
+
+On December 21, 2026, I checked the full Markdown returned by Firecrawl Scrape for the five sources above. The Python parser matched all eight reference routes on audience, method, GPA and deadline. It also returned **one extra section** for manual review. Princeton has separate paragraphs for current positions and how to apply. The explorer shows the application route. These are development examples used to refine the rules. The check measures retention on these pages only.
+
+| Source | Reference routes matched | Other sections to review |
+| --- | ---: | ---: |
+| ARM Lab | 2 / 2 | 0 |
+| EPIC Lab | 2 / 2 | 0 |
+| Hybrid Robotics | 2 / 2 | 0 |
+| Nagpal Lab | 1 / 1 | 1 |
+| SDIP REU | 1 / 1 | 0 |
+
+To repeat the check locally, put your own Firecrawl Markdown files in `snapshots/` as `1.md` through `5.md` in table order. Run `python tools/check_sources.py --directory snapshots`. Alternatively, `python tools/check_sources.py --live` requests all five pages from Firecrawl and uses credits. New results can differ. The [comparison script](tools/check_sources.py) reports extra sections separately and exits with a nonzero status for a missing or changed reference.
+
 ## Verification
 
 ```sh

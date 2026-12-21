@@ -14,7 +14,7 @@ _EXTERNAL = re.compile(
 )
 _LOCAL = re.compile(r"\b(?:internal|local|home institution|on[- ]campus students)\b", re.I)
 _DETAIL = re.compile(
-    r"^(?:how to apply|application(?:s| process| instructions)?|eligibility|"
+    r"^(?:program information|financial package|dates?|location|how to apply|application(?:s| process| instructions)?|eligibility|"
     r"(?:minimum )?requirements|qualifications|deadlines?|(?:minimum )?gpa|contact|email)\b", re.I
 )
 _CLOSED = re.compile(
@@ -112,7 +112,8 @@ def _sections(markdown: str, institution: str) -> list[_Section]:
             or bold[3].startswith(":")
         ):
             depth, title, tail = 7, bold[2], bold[3].lstrip(" :")
-            if _DETAIL.search(title) and current and not _UNDERGRAD.search(title):
+            if (_DETAIL.search(title) and current and not _UNDERGRAD.search(title)
+                    and not _OTHER.search(title) and _audience(title, institution) == "unspecified"):
                 current.body.append(_plain(line))
                 continue
         else:

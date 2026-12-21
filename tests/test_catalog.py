@@ -46,3 +46,24 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(changes[0]["fields"], ["deadline"])
         self.assertEqual(changes[0]["after"]["audience"], "external")
         self.assertEqual(changes[0]["after"]["deadline"], "February 1, 2027")
+
+    def test_nested_program_information_and_audience_change(self):
+        text = (
+            "# Research for Undergraduates\n## Program Information\n"
+            "**Dates**\nJune to August\n**Location**\nCampus\n**Financial Package**\n"
+            "Application deadline is 11:59 p.m. (EST) March 21, 2027.\n"
+            "**How to Apply**\nApply via ETAP.\n**Dates for graduate students**\nApply by May 1."
+        )
+        row, = parse_routes(text, lab="Summer", url="https://example.org/undergrads")
+        self.assertEqual(row["deadline"], "March 21, 2027")
+        self.assertEqual(row["action"], "NSF ETAP")
+        self.assertEqual(row["audience"], "unspecified")
+
+    def test_full_page_check_counts_each_route_once(self):
+        from tools.check_sources import compare
+
+        row = build()["routes"][0]
+        found, missing, extra = compare([row], [row, row])
+        self.assertEqual((found, sum(missing.values()), sum(extra.values())), (1, 0, 1))
+        found, missing, extra = compare([row], [dict(row, audience="external")])
+        self.assertEqual((found, sum(missing.values()), sum(extra.values())), (0, 1, 1))

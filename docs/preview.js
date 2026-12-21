@@ -3,8 +3,8 @@
 function previewRoutes(markdown, lab, url, institution = "") {
   const undergrad = /\bundergrad(?:uate)?s?\b/i;
   const other = /\b(?:graduate|doctoral|ph\.?d|master|postdoc\w*|high school)\b/i;
-  const detail = /^(?:how to apply|applications?|eligibility|(?:minimum )?requirements|qualifications|deadlines?|gpa|contact|email)\b/i;
-  const outside = /\b(?:not (?:enrolled )?(?:at|in)|external|visiting|outside|(?:other|another|different) (?:universit\w+|college\w*|institution\w*|schools?))\b/i;
+  const detail = /^(?:program information|financial package|dates?|location|how to apply|applications?|eligibility|(?:minimum )?requirements|qualifications|deadlines?|gpa|contact|email)\b/i;
+  const outside = /\b(?:not (?:currently )?(?:enrolled )?(?:at|in)|external|visiting|outside|(?:other|another|different) (?:universit\w+|college\w*|institution\w*|schools?))\b/i;
   const local = /\b(?:internal|local|home institution|on[- ]campus students)\b/i;
   const closed = /\b(?:closed|no (?:current )?(?:openings|positions)|not (?:currently )?(?:accepting|recruiting|eligible|available|open)|do not (?:apply|email|contact)|cannot (?:accept|apply))\b/i;
   const methods = [
@@ -22,7 +22,7 @@ function previewRoutes(markdown, lab, url, institution = "") {
 
   const name = institution.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const host = name && new RegExp("\\b" + name + "\\b", "i");
-  const nonHost = name && new RegExp("\\bnon[- ]" + name + "\\b", "i");
+  const nonHost = name && new RegExp("\\b(?:non[- ]|not )" + name + "\\b", "i");
   const campusPrefix = name && new RegExp("^(?:for )?" + name + " ", "i");
 
   function plainHeading(line) {
@@ -71,7 +71,8 @@ function previewRoutes(markdown, lab, url, institution = "") {
       depth = 7;
       title = bold[2];
       tail = plain(bold[3].replace(/^[ :]+/, ""));
-      if (current && detail.test(title) && !undergrad.test(title)) {
+      if (current && detail.test(title) && !undergrad.test(title) &&
+          !other.test(title) && audience(title) === "unspecified") {
         current.body.push(plain(line));
         continue;
       }

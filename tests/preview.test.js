@@ -68,3 +68,13 @@ test("ignore fenced, quoted, graduate, high school and unrelated material", () =
   assert.deepEqual(preview("~~~\n## Undergraduates\nApply here\n~~~\n" +
     "> ## Undergraduates\n## Graduate Students\nApply now.\n**High school**: Email us."), []);
 });
+
+test("a nested REU deadline survives detail headings but excludes postgraduate dates", () => {
+  const [row] = preview("# Research for Undergraduates\n## Program Information\n" +
+    "**Dates**\nJune to August\n**Location**\nCampus\n**Financial Package**\n" +
+    "Application deadline is 11:59 p.m. (EST) March 21, 2027.\n" +
+    "**How to Apply**\nApply via ETAP.\n**Dates for graduate students**\nApply by May 1.");
+  assert.equal(row.deadline, "March 21, 2027");
+  assert.equal(row.action, "NSF ETAP");
+  assert.equal(row.audience, "unspecified");
+});
