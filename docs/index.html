@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Compare undergraduate research instructions for visiting and campus students. Explore real lab examples or check a page with Firecrawl and Python.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>LabRoutes · Undergraduate research finder</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="preview.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#explore">Skip to lab results</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="logo" href="./"><img width="34" height="34" src="mark.svg" alt="">LabRoutes</a>
+    <div class="tabs">
+      <button id="browse" aria-pressed="true">Explore</button>
+      <button id="saved" aria-pressed="false">Saved <span id="saveCount">0</span></button>
+    </div>
+    <a class="github" href="https://github.com/Kato-MT/LabRoutes" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    <button class="primary" id="add"><span aria-hidden="true">＋</span> Add a lab</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><i></i> Undergraduate research</div>
+      <h1>Which labs can I join?</h1>
+      <p>Compare application routes for students at the host school and visitors.</p>
+    </div>
+    <svg class="map" viewBox="0 0 345 118" fill="none" aria-hidden="true">
+      <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#bdc8c1"/></pattern></defs>
+      <rect width="345" height="118" fill="url(#dots)"/>
+      <g stroke-width="4" stroke-linecap="round">
+        <path d="M15 75H69Q76 75 83 68L117 34Q124 27 135 27H209Q220 27 228 35L261 68Q268 75 279 75H327" stroke="#167768"/>
+        <path d="M51 27H76Q84 27 91 34L141 84Q148 91 159 91H195Q204 91 211 84L261 34Q268 27 279 27H303" stroke="#e17246"/>
+      </g>
+      <g fill="#faf9f5" stroke="#155c52" stroke-width="3.5"><circle cx="15" cy="75" r="6"/><circle cx="173" cy="27" r="5"/><circle cx="327" cy="75" r="6"/></g>
+      <g fill="#faf9f5" stroke="#ca5127" stroke-width="3.5"><circle cx="51" cy="27" r="6"/><circle cx="179" cy="91" r="5"/><circle cx="303" cy="27" r="6"/></g>
+      <g fill="#faf9f5" stroke="#1d3631" stroke-width="3"><circle cx="104" cy="47" r="7"/><circle cx="236" cy="43" r="7"/></g>
+    </svg>
+  </div>
+  <div class="toolbar">
+    <label class="search"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" aria-label="Search labs, schools or topics" type="search" placeholder="Search labs, schools or topics"></label>
+    <div id="filter" role="group" aria-label="Filter by audience">
+      <button data-filter="all" aria-pressed="true">All labs</button>
+      <button data-filter="external" aria-pressed="false">Visiting</button>
+      <button data-filter="local" aria-pressed="false">On campus</button>
+      <button data-filter="unspecified" aria-pressed="false">Unspecified</button>
+    </div>
+  </div>
+  <div class="work" id="explore">
+    <section aria-label="Lab results">
+      <div class="counter"><span id="count" role="status">Loading examples…</span><button id="reset" hidden>Reset filters</button></div>
+      <div id="list"></div>
+    </section>
+    <section id="detail" aria-label="Lab details" tabindex="-1"></section>
+  </div>
+  <noscript>Enable JavaScript for the explorer, or use the Python demo on GitHub.</noscript>
+  <div class="tools">
+    <div><strong>Have a lab in mind?</strong><p>Try a page excerpt in your browser or use Firecrawl to search the web from Python.</p></div>
+    <button id="start" class="secondary">Check a page <span aria-hidden="true">→</span></button>
+  </div>
+</main>
+<footer class="wrap">
+  <div><strong>LabRoutes</strong> &nbsp; by <a href="https://github.com/Kato-MT">Kato Thompkins</a></div>
+  <a href="https://github.com/Kato-MT/LabRoutes/blob/main/WORKSHOP.md">Workshop ↗</a>
+  <a href="https://github.com/Kato-MT/LabRoutes#data-and-limits">Sources &amp; limits ↗</a>
+  <button id="export">Export saved JSON</button>
+</footer>
+<dialog id="dialog" aria-labelledby="title">
+  <div class="row"><h2 id="title">Add a lab</h2><button class="close" id="close" aria-label="Close">×</button></div>
+  <p>Use a public lab page. Your entries stay in this tab. Never paste private information or API keys.</p>
+  <div class="modes" role="group" aria-label="Input method">
+    <button data-mode="text" aria-pressed="true">Paste text</button>
+    <button data-mode="scan" aria-pressed="false">Scan a URL</button>
+    <button data-mode="file" aria-pressed="false">Import JSON</button>
+  </div>
+  <div id="common">
+    <div class="pair">
+      <label>Lab name<input id="lab" maxlength="80" placeholder="ARM Lab"></label>
+      <label>Host school<input id="institution" maxlength="80" placeholder="Georgia Tech"></label>
+    </div>
+    <label>Public page URL<input type="url" id="url" maxlength="800" placeholder="https://example.edu/join"></label>
+  </div>
+  <section id="textInput">
+    <label>Page text or Firecrawl Markdown<textarea id="markdown" maxlength="100000" rows="6" placeholder="## Visiting undergraduate students&#10;Apply online by…"></textarea></label>
+    <p>Quick preview looks for undergraduate headings. The Python parser handles more layouts. Check the original wording.</p>
+    <div class="row"><button id="example" class="link">Use a sample</button><button class="primary" id="parse">Preview routes</button></div>
+  </section>
+  <section id="scanInput" hidden>
+    <p>Generate a terminal command. Run it inside the <a href="https://github.com/Kato-MT/LabRoutes#live-discovery" target="_blank" rel="noopener">Python project ↗</a> with your own Firecrawl key set locally. Scans use credits. Import the resulting JSON here.</p>
+    <button id="generate" class="primary">Generate command</button>
+    <pre id="command" hidden></pre><button id="copy" hidden>Copy command</button>
+  </section>
+  <section id="fileInput" hidden>
+    <p>Open a LabRoutes snapshot from the Python CLI or a saved export. Up to 1 MB. Imported routes last until reload.</p>
+    <label>Snapshot file<input id="file" type="file" accept=".json,application/json"></label>
+    <button id="import" class="primary">Import routes</button>
+  </section>
+  <div id="feedback" role="alert"></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body>
+</html>

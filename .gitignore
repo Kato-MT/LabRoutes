@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.cache/
+.DS_Store
+snapshots/
+*.snapshot.json
+before.json
+after.json

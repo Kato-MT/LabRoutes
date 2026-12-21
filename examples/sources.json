@@ -1,0 +1,55 @@
+[
+  {
+    "lab": "ARM Lab",
+    "institution": "Georgia Tech",
+    "topic": "Robotic manipulation",
+    "url": "https://armlab.gatech.edu/opportunities/",
+    "markdown": "## Undergraduate research (Georgia Tech students)\nHold a 3.5 GPA or better\nsend their CV\n\n## Visiting undergraduate students\napplying to summer programs like the SURE Program in Robotics",
+    "notes": {
+      "external": "Check the summer program’s own eligibility rules. The 3.5 GPA requirement appears under the campus route.",
+      "local": "Find a graduate mentor first. The lab also asks for two semesters and at least eight hours a week."
+    }
+  },
+  {
+    "lab": "EPIC Lab",
+    "institution": "Georgia Tech",
+    "topic": "Wearable robotics",
+    "url": "https://www.epic.gatech.edu/get-involved/",
+    "markdown": "## Undergraduate Students (not at Georgia Tech)\nopen to undergraduate students from other institutions\nNSF Summer Undergraduate Research Experience (SURE)\n\n## Georgia Tech undergraduates\nthrough the Vertically Integrated Projects (VIP) Program",
+    "notes": {
+      "external": "Look for the lab in a participating summer program. Research here requires in-person data collection.",
+      "local": "Review VIP enrollment and follow the lab’s email instructions. The team collects data in person."
+    }
+  },
+  {
+    "lab": "Hybrid Robotics",
+    "url": "https://hybrid-robotics.berkeley.edu/join-us/",
+    "institution": "Berkeley",
+    "topic": "Robot control and learning",
+    "markdown": "## Berkeley Undergraduate Students\nPlease fill out this application (requires Berkeley login).\n\n## Visiting Undergraduate Students\nPlease fill out this application.",
+    "notes": {
+      "local": "The campus form requires a Berkeley login. Choose the application under the Berkeley undergraduate heading.",
+      "external": "Use the visiting student form. The Berkeley sign-in instruction belongs to the other form."
+    }
+  },
+  {
+    "lab": "Nagpal Lab",
+    "url": "https://ssr.princeton.edu/people/join-us",
+    "institution": "Princeton",
+    "topic": "Swarm robotics",
+    "markdown": "## For Princeton Undergraduates (MAE & COS):\nIf you are interested please go ahead and fill out the google form.",
+    "notes": {
+      "local": "Check the instructions for Princeton MAE and COS students. The postdoctoral application window is a separate section."
+    }
+  },
+  {
+    "lab": "SDIP REU",
+    "url": "https://www.clarkson.edu/academics/research/research-experience-undergraduate-students/sdip-research-experiences-undergraduates-reu",
+    "institution": "Clarkson University",
+    "topic": "Sensor systems and computer vision",
+    "markdown": "## SDIP Research Experiences for Undergraduates (REU)\nApplication deadline is 11:59 p.m. (EST) February 15, 2027.\nApply now on the NSF ETAP site!",
+    "notes": {
+      "unspecified": "Check the NSF ETAP listing for eligibility before you apply. The source gives the deadline as 11:59 p.m. Eastern."
+    }
+  }
+]
