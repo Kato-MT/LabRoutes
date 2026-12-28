@@ -12,7 +12,31 @@ def _text(value: str) -> str:
     return " ".join(value.casefold().split())
 
 
+def gpa_qualifier(route: dict) -> str | None:
+    """Use only explicit, unambiguous wording next to the GPA."""
+    excerpt = route.get("gpa_evidence")
+    if not route.get("gpa") or not isinstance(excerpt, str):
+        return None
+    text = _text(excerpt)
+    if re.search(r"\b(no|not|never|without)\b", text):
+        return None
+    # Reduce both "3.5 GPA" and "GPA of 3.5" to a common anchor.
+    text = re.sub(r"\b(?:\d(?:\.\d+)?\+? )?(?:cumulative )?gpa"
+                  r"(?: *(?:of |is |: *)?\d(?:\.\d+)?)?\b", "gpa", text)
+
+    def near(words):
+        return re.search(rf"\b(?:{words}) gpa\b|\bgpa (?:is )?(?:{words})\b", text)
+
+    preferred = near("preferred|recommended|desired")
+    required = near("minimum|required|mandatory|at least")
+    if bool(preferred) != bool(required):
+        return "preferred" if preferred else "required"
+    return None
+
+
 def _value(route: dict, field: str) -> str | Decimal | None:
+    if field == "qualifier":
+        return gpa_qualifier(route)
     raw = route[field]
     if raw is None:
         return None
@@ -32,19 +56,17 @@ def _group(rows: dict, keys: tuple[str, ...]) -> dict:
 
 
 def diff_routes(before: list[dict], after: list[dict]) -> list[dict]:
-    """Return changes to extracted fields, additions, then disappearances.
-
-    Matching never crosses a source or audience boundary. Cancel identical
-    rows one at a time, then pair unambiguous matches. If the remaining rows
-    cannot be paired reliably, show both sides instead of inventing an edit.
-    A disappearing route warrants review, not a conclusion that it closed.
-    """
+    """Compare within each source and audience, leaving ambiguous edits unpaired."""
+    # A disappearing route warrants review, not a conclusion that it closed.
     old, new = dict(enumerate(before)), dict(enumerate(after))
     changes = []
 
     # Prefer a stable heading. If it changed, try stable content, then
     # an unchanged action, then a single remaining route for this audience.
-    for keys in (("heading", *FIELDS), ("heading",), FIELDS, ("action",), ()):
+    # Match explicit rules first, then allow older snapshots without evidence.
+    exact = (*FIELDS, "qualifier")
+    for keys in (("heading", *exact), ("heading", *FIELDS), ("heading",),
+                 exact, FIELDS, ("action",), ()):
         identical = all(field in keys for field in FIELDS)
         right = _group(new, keys)
         for key, left_ids in _group(old, keys).items():
@@ -54,7 +76,9 @@ def diff_routes(before: list[dict], after: list[dict]) -> list[dict]:
                 continue
             for i, j in zip(left_ids, right_ids):
                 a, b = old.pop(i), new.pop(j)
-                fields = [f for f in FIELDS if _value(a, f) != _value(b, f)]
+                rule_changed = {gpa_qualifier(a), gpa_qualifier(b)} == {"preferred", "required"}
+                fields = [f for f in FIELDS if _value(a, f) != _value(b, f)
+                          or (f == "gpa" and rule_changed)]
                 if fields:
                     changes.append({
                         "kind": "changed", "fields": fields, "before": a, "after": b

@@ -89,6 +89,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual([c["fields"] for c in json.loads(self.invoke(*args, "--json"))],
                          [["gpa"]])
 
+    def test_diff_explains_a_qualifier_change(self):
+        revised = self.out.with_name("new.json")
+        sample = "## Visiting undergraduates\nPreferred GPA: 3.5. Apply online."
+        self.md.write_text(sample, encoding="utf-8")
+        self.assertIn("Preferred GPA: 3.5.", self.invoke(*self.parse, "--out", str(self.out)))
+        self.md.write_text(sample.replace("Preferred", "Minimum"), encoding="utf-8")
+        self.invoke(*self.parse, "--out", str(revised))
+        self.assertIn("3.5 (preferred) -> 3.5 (required)",
+                      self.invoke("diff", str(self.out), str(revised)))
+
     def test_bad_snapshots_exit_cleanly(self):
         for data in ([], {}, {"schema": 1, "routes": [{}], "captured_at": "2026-01-01"}):
             self.out.write_text(json.dumps(data), encoding="utf-8")

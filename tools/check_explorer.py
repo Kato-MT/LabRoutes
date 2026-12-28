@@ -62,6 +62,23 @@ def exercise(browser, base, width):
                                   "buffer": json.dumps(saved).encode()})
     get("#import").click()
     expect(get("#detail")).to_contain_text("Imported snapshot")
+    # A campus exception and a waived CV must not become visitor instructions.
+    get("#add").click()
+    get("#example").click()
+    get("#markdown").fill(
+        "Visiting undergraduate students:\n"
+        "The 3.5 GPA minimum applies only to State University students. "
+        "The campus deadline is January 15, 2027. "
+        "You do not need to send a CV. Apply online."
+    )
+    get("#parse").click()
+    expect(get("#detail .route.external")).to_contain_text("Apply online")
+    expect(get("#detail dd.unknown")).to_have_text(["Unknown for this group"] * 2)
+    expect(get("#detail .sourcebox")).to_contain_text("Apply online.")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert get("#detail dd").evaluate_all(
+        "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)"
+    )
     get("#add").click()
     get("#example").click()
     get("#url").fill("data:text/plain,invalid")

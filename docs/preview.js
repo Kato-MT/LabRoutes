@@ -9,7 +9,7 @@ function previewRoutes(markdown, lab, url, institution = "") {
   const closed = /\b(?:closed|no (?:current )?(?:openings|positions)|not (?:currently )?(?:accepting|recruiting|eligible|available|open)|do not (?:apply|email|contact)|cannot (?:accept|apply))\b/i;
   const methods = [
     ["SURE", /\bSURE\b/], ["VIP", /\bVIP\b/], ["NSF ETAP", /\bETAP\b/],
-    ["Send CV", /\b(?:send|email|submit|attach)\b.{0,35}\b(?:CV|résumé|resume)\b/i],
+    ["Send CV", /\b(?:send|email|submit|attach)\b.{0,35}\b(?:CV|résumé|resume)(?!\w)/i],
     ["Apply online", /\b(?:apply (?:online|here|now)|application form|(?:google|online) form|fill out this application)\b/i],
     ["Email", /\be-?mail\b/i],
   ];
@@ -103,36 +103,63 @@ function previewRoutes(markdown, lab, url, institution = "") {
     stack.push({ depth, section });
   }
 
-  function excerpt(text, index, through = index) {
-    let start = 0, end = text.length;
-    for (const br of text.matchAll(/(?<=[.!?])\s+|\n/g)) {
-      if (br.index >= through) {
-        end = br.index;
-        break;
-      }
+  // Keep the whole sentence for audience checks, even when the quote is shortened.
+  function sentenceRange(text, index, through, start = 0) {
+    const boundary = /(?<=[.!?])\s+|\n/g;
+    boundary.lastIndex = start;
+    for (const br of text.matchAll(boundary)) {
+      if (br.index >= through) return [start, br.index];
       if (br.index + br[0].length <= index) start = br.index + br[0].length;
     }
+    return [start, text.length];
+  }
+
+  function excerpt(text, index, through = index) {
+    const [start, end] = sentenceRange(text, index, through);
     const words = text.slice(start, end).trim().split(/\s+/);
     const focus = text.slice(start, index).trim().split(/\s+/).length;
     const first = Math.max(0, Math.min(focus - 12, words.length - 24));
     return words.slice(first, first + 24).join(" ").replace(/[ (]+$/, "");
   }
 
-  function actionFor(body) {
+  function actionFor(body, group) {
     const stop = body.find(line => closed.test(line));
     if (stop) return ["Review source", excerpt(stop, stop.search(closed))];
-    const hits = methods.filter(([, re]) => body.some(line => re.test(line)));
+    const waiver = /\b(?:not|never|no|optional|unnecessary|without|(?:needn|don|isn|aren)['’]t)\b[^,;]{0,48}\b(?:cv|resume|résumé)(?!\w)/i;
+    const optional = /\b(?:cv|resume|résumé) (?:is )?(?:optional|unnecessary|not (?:needed|required)|isn['’]t required)\b/i;
+    const candidates = body.flatMap(line => line.split(/(?<=[.!?])\s+/))
+      .filter(s => !conflicts(s, group) && !waiver.test(s) && !optional.test(s));
+    const hits = methods.filter(([, re]) => candidates.some(line => re.test(line)));
     if (!hits.length) return ["Review source", excerpt(body[0], 0)];
     const [label, pattern] = hits[0];
-    const line = body.find(text => pattern.test(text));
+    const line = candidates.find(text => pattern.test(text));
     const conflict = hits.filter(([key]) => ["SURE", "VIP", "NSF ETAP"].includes(key)).length > 1;
     return [conflict ? "Review source" : label, excerpt(line, line.search(pattern))];
   }
 
-  // Keep a matching quote only when the section supplies one distinct value.
-  function fact(text, pattern) {
+  const hostStudents = name && new RegExp("\\b" + name +
+    "(?:['’]s)?\\s+(?:students?|undergrad(?:uate)?s?|applicants?)\\b", "i");
+  const excludedHost = name && new RegExp("\\b(?:non[- ]|not (?:currently )?(?:enrolled )?(?:at )?)" +
+    name + "\\b", "gi");
+  function conflicts(sentence, group) {
+    if (group === "local") {
+      return /\b(?:visiting|visitors?|external|other (?:universities|institutions|schools))\b/i.test(sentence);
+    }
+    if (group !== "external") return false;
+    return /\b(?:campus|local|internal|home institution)[ -](?:only|students?|applicants?|undergrad\w*|GPA|deadline|applications?)\b/i.test(sentence) ||
+      (hostStudents && hostStudents.test(sentence.replace(excludedHost, "")));
+  }
+
+  // Repeated values must agree on both the number or date and the audience.
+  function fact(text, pattern, group) {
     const found = new Map();
+    let start = 0, end = 0;
     for (const m of text.matchAll(pattern)) {
+      const through = m.index + m[0].length;
+      if (through > end) {
+        [start, end] = sentenceRange(text, m.index, through, end);
+        if (conflicts(text.slice(start, end), group)) return [null, null];
+      }
       if (!found.has(m[1] || m[2])) found.set(m[1] || m[2], m);
       if (found.size > 1) break;
     }
@@ -144,10 +171,10 @@ function previewRoutes(markdown, lab, url, institution = "") {
   const grades = /\b([0-4](?:\.\d+)?)\+?\s+(?:cumulative\s+)?GPA\b|\bGPA\s*(?:of|is|:|>=|≥)?\s*(?:at least\s+)?([0-4](?:\.\d+)?)\b/gi;
   const dates = /\b(?:deadline|apply by|applications? (?:due|close[sd]?)|due by|submit by)\s*[:\-]?\s*(?:(?:is|on|by|of)\s+)?(?:\d{1,2}:\d\d\s*[ap]\.?m\.?\s*(?:\(?[a-z]{2,4}\)?\s+)?)?(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?)\b/gi;
   return sections.filter(s => s.body.length && !s.subdivided).map(s => {
-    const [action, evidence] = actionFor(s.body);
+    const [action, evidence] = actionFor(s.body, s.audience);
     const text = s.body.join("\n");
-    const [gpa, gpa_evidence] = fact(text, grades);
-    const [deadline, deadline_evidence] = fact(text, dates);
+    const [gpa, gpa_evidence] = fact(text, grades, s.audience);
+    const [deadline, deadline_evidence] = fact(text, dates, s.audience);
     return { lab, url, institution, heading: s.heading, line: s.line, audience: s.audience,
       action, evidence, gpa, gpa_evidence, deadline, deadline_evidence };
   });

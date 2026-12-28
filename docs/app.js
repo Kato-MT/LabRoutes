@@ -110,7 +110,7 @@ function showDetail() {
   const stats = el("dl","metadata");
   for (const [field,value] of [["GPA mentioned",route.gpa],["Application deadline",route.deadline]]) {
     const cell = el("div");
-    cell.append(el("dt","",field),el("dd",value ? "" : "unknown",value || "Not found in section"));
+    cell.append(el("dt","",field),el("dd",value ? "" : "unknown",value || "Unknown for this group"));
     stats.append(cell);
   }
   const tip = el("div","explain");

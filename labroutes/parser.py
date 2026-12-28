@@ -13,6 +13,11 @@ _EXTERNAL = re.compile(
     r"(?:other|another|different) (?:universit\w+|college\w*|institution\w*|schools?))\b", re.I
 )
 _LOCAL = re.compile(r"\b(?:internal|local|home institution|on[- ]campus students)\b", re.I)
+_PLAIN_LABEL = re.compile(
+    r"(?:for )?(?:(?:local|visiting|external|current|prospective) )?"
+    r"(?:undergrad(?:uate)?s?|graduate|doctoral|ph\.?d|master[’']?s?|high school|postdoc\w*)"
+    r"(?: (?:students?|research(?:ers?)?|opportunities))*(?: \(.+\))?:?", re.I
+)
 _DETAIL = re.compile(
     r"^(?:program information|financial package|dates?|location|how to apply|application(?:s| process| instructions)?|eligibility|"
     r"(?:minimum )?requirements|qualifications|deadlines?|(?:minimum )?gpa|contact|email)\b", re.I
@@ -84,6 +89,7 @@ def _sections(markdown: str, institution: str) -> list[_Section]:
     sections: list[_Section] = []
     stack: list[tuple[int, _Section | None]] = []
     fence = ""
+    host = re.compile(r"^(?:for )?" + re.escape(institution) + " ", re.I) if institution else None
     lines = markdown.splitlines()
     for i, raw in enumerate(lines):
         line = raw.strip()
@@ -116,6 +122,8 @@ def _sections(markdown: str, institution: str) -> list[_Section]:
                     and not _OTHER.search(title) and _audience(title, institution) == "unspecified"):
                 current.body.append(_plain(line))
                 continue
+        elif len(line) <= 120 and _PLAIN_LABEL.fullmatch(host.sub("", line) if host else line):
+            depth, title = 7, line
         else:
             text = _plain(line)
             if current and text and not re.fullmatch(r"[-=]{3,}", text):
@@ -144,29 +152,49 @@ def _sections(markdown: str, institution: str) -> list[_Section]:
     return [s for s in sections if s.body and not s.subdivided]
 
 
-def _excerpt(line: str, focus: int, through: int = 0) -> str:
-    """Quote the relevant sentence, keeping the matched phrase in long lines."""
-    start = 0
+_BREAK = re.compile(r"(?<=[.!?])\s+|\n")
+
+
+def _bounds(line: str, focus: int, through: int = 0, start: int = 0) -> tuple[int, int]:
+    """Keep the entire matched span together, including dates with abbreviations."""
     end = len(line)
-    for boundary in re.finditer(r"(?<=[.!?])\s+|\n", line):
+    for boundary in _BREAK.finditer(line, start):
         if boundary.start() >= max(focus, through):
             end = boundary.start()
             break
         if boundary.end() <= focus:
             start = boundary.end()
+    return start, end
+
+
+def _excerpt(line: str, focus: int, through: int = 0) -> str:
+    """Quote the relevant sentence, keeping the matched phrase in long lines."""
+    start, end = _bounds(line, focus, through)
     words = line[start:end].split()
     anchor = len(line[start:focus].split())
     offset = max(0, min(anchor - 12, len(words) - 24))
     return " ".join(words[offset:offset + 24]).rstrip(" (")
 
 
-def _action(body: list[str]) -> tuple[str, str]:
+_WAIVED_CV = re.compile(
+    r"\b(?:not|never|no|optional|unnecessary|without|(?:needn|don|isn|aren)['’]t)\b"
+    r"[^,;]{0,48}\b(?:CV|resume|résumé)\b|"
+    r"\b(?:CV|resume|résumé) (?:is )?(?:optional|unnecessary|not (?:needed|required)|isn['’]t required)\b", re.I
+)
+
+
+def _action(body: list[str], audience: str, institution: str) -> tuple[str, str]:
     for line in body:
         if match := _CLOSED.search(line):
             return "Review source", _excerpt(line, match.start())
+    # A waiver concerns the CV, not an optional item later in the same sentence.
+    sentences = [
+        s for line in body for s in _BREAK.split(line)
+        if not _conflict(s, audience, institution) and not _WAIVED_CV.search(s)
+    ]
     hits = []
     for label, pattern in _METHODS:
-        for line in body:
+        for line in sentences:
             if match := pattern.search(line):
                 hits.append((label, _excerpt(line, match.start())))
                 break
@@ -178,10 +206,34 @@ def _action(body: list[str]) -> tuple[str, str]:
     return hits[0]
 
 
-def _fact(pattern: re.Pattern, body: str) -> tuple[str | None, str | None]:
+def _conflict(sentence: str, audience: str, institution: str) -> bool:
+    """Withhold a fact when its own sentence points to a different audience."""
+    if audience == "local":
+        return bool(re.search(r"\b(?:visiting|visitors?|external|other (?:universities|institutions|schools))\b",
+                              sentence, re.I))
+    if audience != "external":
+        return False
+    if re.search(r"\b(?:campus|local|internal|home institution)[ -]"
+                 r"(?:only|students?|applicants?|undergrad\w*|GPA|deadline|applications?)\b", sentence, re.I):
+        return True
+    if not institution:
+        return False
+    host = re.escape(institution)
+    text = re.sub(r"\b(?:non[- ]|not (?:currently )?(?:enrolled )?(?:at )?)" + host + r"\b",
+                  "", sentence, flags=re.I)
+    return bool(re.search(r"\b" + host + r"(?:['’]s)?\s+(?:students?|undergrad(?:uate)?s?|applicants?)\b",
+                          text, re.I))
+
+
+def _fact(pattern: re.Pattern, body: str, audience: str, institution: str) -> tuple[str | None, str | None]:
     """Only report an unambiguous fact and preserve its matching passage."""
     values = {}
+    end = 0
     for match in pattern.finditer(body):
+        if match.end() > end:
+            start, end = _bounds(body, match.start(), match.end(), end)
+            if _conflict(body[start:end], audience, institution):
+                return None, None
         # GPA can appear on either side of the number. Only one group matches.
         value = next(group for group in match.groups() if group)
         values.setdefault(value, match)
@@ -200,10 +252,10 @@ def parse_routes(markdown: str, *, lab: str, url: str, institution: str = "") ->
     """
     rows = []
     for section in _sections(markdown, institution.strip()):
-        action, evidence = _action(section.body)
+        action, evidence = _action(section.body, section.audience, institution.strip())
         body = "\n".join(section.body)
-        gpa, gpa_evidence = _fact(_GPA, body)
-        deadline, deadline_evidence = _fact(_DEADLINE, body)
+        gpa, gpa_evidence = _fact(_GPA, body, section.audience, institution.strip())
+        deadline, deadline_evidence = _fact(_DEADLINE, body, section.audience, institution.strip())
         rows.append(dict(
             lab=lab, url=url, audience=section.audience, heading=section.heading,
             line=section.line, action=action, evidence=evidence,

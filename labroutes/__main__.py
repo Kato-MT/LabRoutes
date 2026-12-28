@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import firecrawl
-from .changes import diff_routes
+from .changes import diff_routes, gpa_qualifier
 from .parser import parse_routes
 
 CATALOG = Path(__file__).resolve().parents[1] / "docs" / "catalog.json"
@@ -114,6 +114,9 @@ def show_routes(data):
         show(f"  GPA: {r['gpa'] or 'unknown'}  |  Deadline: {r['deadline'] or 'unknown'}")
         show(f"  {r['heading']} (line {r['line']})")
         show(f"  Evidence: {r['evidence']}")
+        for field in ("gpa_evidence", "deadline_evidence"):
+            if r.get(field) and r[field] != r["evidence"]:
+                show(f"  Source wording: {r[field]}")
         if r.get("note"):
             show(f"  Note: {r['note']}")
         show(f"  {r['url']}")
@@ -129,6 +132,11 @@ def show_diff(changes):
         r = b or a
         show(f"{change['kind'].upper()}  {r['lab']} [{r['audience']}]  {r['heading']}")
         for field in change["fields"]:
+            if field == "gpa":
+                old, new = gpa_qualifier(a), gpa_qualifier(b)
+                if old and new and old != new:
+                    show(f"  gpa: {a[field]} ({old}) -> {b[field]} ({new})")
+                    continue
             show(f"  {field}: {a[field] or 'unknown'} -> {b[field] or 'unknown'}")
         if not change["fields"]:
             show(f"  {r['action']}")

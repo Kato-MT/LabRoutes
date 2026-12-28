@@ -12,6 +12,20 @@ def parse(markdown, institution="Georgia Tech"):
 
 
 class AudienceTests(unittest.TestCase):
+    def test_plain_labels_bound_separate_groups(self):
+        campus, visitors = parse(
+            "Georgia Tech undergraduates\nMinimum GPA: 3.5. Send a CV.\n"
+            "Visiting undergraduate students:\nEmail the lab.\n"
+            "Graduate Students\nDeadline: June 3.")
+        self.assertEqual((campus["audience"], campus["gpa"]), ("local", "3.5"))
+        self.assertEqual((visitors["audience"], visitors["action"], visitors["gpa"],
+                          visitors["deadline"]), ("external", "Email", None, None))
+
+    def test_plain_label_does_not_classify_from_body(self):
+        row, = parse("Undergraduate Students:\nIf you are a Georgia Tech undergraduate, email us.")
+        self.assertEqual((row["audience"], row["action"]), ("unspecified", "Email"))
+        self.assertEqual(parse("Undergraduate students can email the lab."), [])
+
     def test_local_requirements_do_not_reject_visitors(self):
         local, outside = parse(
             "# Join us\n\n"
@@ -83,6 +97,61 @@ class AudienceTests(unittest.TestCase):
 
 
 class FactTests(unittest.TestCase):
+    def test_campus_gpa_inside_visiting_section(self):
+        row, = parse("## Visiting undergraduates\n"
+                     "The 3.5 GPA minimum applies only to State University students. "
+                     "Visiting students have no GPA minimum. Apply online.", "State University")
+        self.assertEqual((row["gpa"], row["gpa_evidence"], row["action"]),
+                         (None, None, "Apply online"))
+
+    def test_campus_deadline_inside_visiting_section(self):
+        row, = parse("## Visiting undergraduates\nThe campus deadline is January 15, 2027. "
+                     "Visiting students may apply year-round. Apply online.")
+        self.assertEqual((row["deadline"], row["deadline_evidence"]), (None, None))
+
+    def test_full_sentence_scope_and_independent_requirements(self):
+        row, = parse("## Visiting undergraduates\n3.5 GPA " + "word " * 35 +
+                     "for Georgia Tech’s students. Apply by March 15.")
+        self.assertIsNone(row["gpa"])
+        self.assertEqual(row["deadline"], "March 15")
+        row, = parse("## Georgia Tech undergraduates\nVisiting students apply by April 15. "
+                     "Minimum GPA: 3.1.")
+        self.assertEqual((row["gpa"], row["deadline"]), ("3.1", None))
+
+    def test_non_host_and_repeated_values(self):
+        row, = parse("## Visiting undergraduates\nNon-Georgia Tech students apply by June 1.")
+        self.assertEqual(row["deadline"], "June 1")
+        row, = parse("## Visiting undergraduates\nGPA: 3.5. Campus GPA: 3.5.")
+        self.assertIsNone(row["gpa"])
+
+    def test_cv_waiver_is_not_a_request(self):
+        for text in ("You do not need to send a CV.", "You don’t need to email a résumé.",
+                     "No need to attach your resume.", "Sending a CV is optional."):
+            with self.subTest(text=text):
+                row, = parse("## Visiting undergraduates\n" + text + " Apply online.")
+                self.assertEqual((row["action"], row["evidence"]), ("Apply online", "Apply online."))
+                row, = parse("## Visiting undergraduates\n" + text)
+                self.assertEqual(row["action"], "Review source")
+        row, = parse("## Visiting undergraduates\nSend your résumé.")
+        self.assertEqual(row["action"], "Send CV")
+
+    def test_other_qualifiers_do_not_waive_a_cv(self):
+        for text in ("Send a CV and an optional cover letter.", "Send a CV no later than March 5.",
+                     "Please send your CV, not a transcript."):
+            with self.subTest(text=text):
+                row, = parse("## Visiting undergraduates\n" + text + " Email the lab for questions.")
+                self.assertEqual((row["action"], row["evidence"]), ("Send CV", text))
+
+    def test_method_belongs_to_the_right_group(self):
+        visitor, local = parse(
+            "## Visiting undergraduates\nGeorgia Tech students must send a CV. "
+            "Visiting students apply online. Visit our campus and apply by March 4.\n"
+            "## Georgia Tech undergraduates\nVisitors must send a CV. Email the lab.")
+        self.assertEqual((visitor["action"], visitor["deadline"]), ("Apply online", "March 4"))
+        self.assertEqual(local["action"], "Email")
+        row, = parse("## Visiting undergraduates\nCampus students must send a CV.")
+        self.assertEqual(row["action"], "Review source")
+
     def test_term_start_is_not_a_deadline(self):
         row, = parse("Undergraduates\n---\nProgram begins July 7, 2027. No GPA listed.")
         self.assertIsNone(row["deadline"])

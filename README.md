@@ -2,7 +2,7 @@
 
 **Can I apply if I don’t go there?** Find undergraduate research opportunities and see who each instruction is for, with the passage that supports it.
 
-[**Try the explorer ↗**](https://kato-mt.github.io/LabRoutes/) · [23-minute workshop](WORKSHOP.md) · [Live discovery](#live-discovery) · [Run the tests](#verification)
+[**Try the explorer ↗**](https://kato-mt.github.io/LabRoutes/) · [One-page field guide](docs/LabRoutes_Field_Guide.pdf) · [23-minute workshop](WORKSHOP.md) · [Live discovery](#live-discovery) · [Run the tests](#verification)
 
 At Georgia Southern I wanted to find research opportunities at other universities. A single GPA filter can quietly hide a real lead. Look at [Georgia Tech’s ARM Lab](https://armlab.gatech.edu/opportunities/). One page gives two groups different instructions.
 
@@ -49,7 +49,7 @@ python -m labroutes scan https://armlab.gatech.edu/opportunities/ --lab "ARM Lab
 python -m labroutes diff first.snapshot.json next.snapshot.json
 ```
 
-Firecrawl reports page changes. The local diff separately checks each student group's application method, GPA and deadline. It ignores ordering and unrelated text edits. A missing route could mean a layout change. Check the original before assuming a program closed.
+Firecrawl reports page changes. The local diff separately checks each student group's application method, GPA and deadline. It also flags a change between clearly preferred and required GPA wording when the number stays the same. It ignores ordering and unrelated text edits. Ambiguous phrasing or missing evidence can hide a rule change, so compare the source passages too. A missing route could mean a layout change. Check the original before assuming a program closed.
 
 ### Reproduce a deadline change without a key
 
@@ -68,7 +68,7 @@ One visitor deadline should change from January 15 to February 1, 2027. The camp
 The [eight example routes](docs/catalog.json) are a dated teaching set. They are **not a live list of openings**. On December 21, 2026, I used Firecrawl to examine [ARM](https://armlab.gatech.edu/opportunities/) and [EPIC](https://www.epic.gatech.edu/get-involved/). The remaining examples come from [Berkeley](https://hybrid-robotics.berkeley.edu/join-us/), [Princeton](https://ssr.princeton.edu/people/join-us), and [Clarkson](https://www.clarkson.edu/academics/research/research-experience-undergraduate-students/sdip-research-experiences-undergraduates-reu).
 
 - [Source fixtures](examples/sources.json) use brief excerpts, normalized headings and editorial notes. Example line numbers refer to those fixtures. Live line numbers refer to the returned Markdown. Check the linked source for context.
-- The [Python parser](labroutes/parser.py) uses English headings, including Markdown headings and bold labels. A page with no supported sections can return zero rows. Aliases, unusual layouts and mixed audiences can mislead the rules. A GPA mention might be a preference. Always check the supporting text.
+- The [Python parser](labroutes/parser.py) recognizes English Markdown headings, bold labels and short standalone labels. It can withhold a GPA, deadline or instruction when a sentence names the other group. It also checks for common CV waivers. Mixed audiences, aliases and unusual layouts can still cause mistakes. A missing section cannot rule you out. Check the original wording, especially when a GPA might be a preference.
 - The [browser preview](docs/preview.js) is a lightweight local implementation. It supports pasted text with recognizable headings. The parsers share regression examples, but may differ on unseen pages. The hosted explorer only fetches the bundled catalog. It never sends your inputs to Firecrawl. The URL option generates a terminal command.
 - Saved example IDs use local browser storage. Imported and pasted data stays in the tab until reload unless you export it. Treat exported snapshots as private. Live CLI requests send queries or public URLs to Firecrawl. Never scan private links or upload application records.
 

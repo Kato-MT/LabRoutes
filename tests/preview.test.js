@@ -5,6 +5,80 @@ const sources = require("../examples/sources.json");
 const catalog = require("../docs/catalog.json");
 
 const preview = text => previewRoutes(text, "Lab", "https://example.edu/", "Georgia Tech");
+const visitor = text => previewRoutes("## Visiting undergraduates\n" + text,
+  "Lab", "https://example.edu/", "State University")[0];
+
+test("a campus GPA mentioned under a visitor heading stays off the visitor route", () => {
+  const row = visitor("The 3.5 GPA minimum applies only to State University students. " +
+    "Visiting students have no GPA minimum. Apply online.");
+  assert.equal(row.audience, "external");
+  assert.equal(row.gpa, null);
+  assert.equal(row.gpa_evidence, null);
+  assert.equal(row.action, "Apply online");
+});
+
+test("a campus deadline does not override year-round visitor applications", () => {
+  const row = visitor("The campus deadline is January 15, 2027. " +
+    "Visiting students may apply year-round. Apply online.");
+  assert.equal(row.deadline, null);
+  assert.equal(row.deadline_evidence, null);
+  assert.equal(row.action, "Apply online");
+});
+
+test("a negated CV instruction does not replace the actual application method", () => {
+  const row = visitor("You do not need to send a CV. Apply online.");
+  assert.equal(row.action, "Apply online");
+  assert.equal(row.evidence, "Apply online.");
+  assert.equal(visitor("You do not need to send a CV.").action, "Review source");
+  assert.equal(visitor("It is optional to send a CV. Apply here.").action, "Apply online");
+  assert.equal(visitor("You don’t have to email your résumé. Apply here.").action, "Apply online");
+  assert.equal(visitor("Please send a CV.").action, "Send CV");
+  assert.equal(visitor("Send your résumé.").action, "Send CV");
+});
+
+test("a different optional item or time limit does not waive a CV", () => {
+  for (const text of ["Send a CV and an optional cover letter.", "Send a CV no later than March 5.",
+                      "Please send your CV, not a transcript."]) {
+    const row = visitor(text + " Email the lab for questions.");
+    assert.equal(row.action, "Send CV");
+    assert.equal(row.evidence, text);
+  }
+});
+
+test("methods follow student groups, while visiting campus is a location", () => {
+  const row = visitor("State University students must send a CV. Visiting students apply online. " +
+    "Visit our campus and apply by March 4.");
+  assert.equal(row.action, "Apply online");
+  assert.equal(row.deadline, "March 4");
+  const [local] = preview("## Georgia Tech undergraduates\nVisitors must send a CV. Email the lab.");
+  assert.equal(local.action, "Email");
+  assert.equal(visitor("Campus students must send a CV.").action, "Review source");
+});
+
+test("check the full sentence for conflicting groups and preserve unrelated fields", () => {
+  const row = visitor("Minimum GPA: 3.2 " + "word ".repeat(30) +
+    "applies only to State University’s students. Apply by May 3.");
+  assert.equal(row.gpa, null);
+  assert.equal(row.deadline, "May 3");
+  const [home] = preview("## Georgia Tech undergraduates\n" +
+    "Visitors must apply by March 4. GPA: 3.0.");
+  assert.equal(home.deadline, null);
+  assert.equal(home.gpa, "3.0");
+});
+
+test("negative affiliation and casual host mentions do not assign campus status", () => {
+  const row = visitor("Non-State University students need a 3.2 GPA. " +
+    "Apply by April 2 to join the State University lab.");
+  assert.equal(row.gpa, "3.2");
+  assert.equal(row.deadline, "April 2");
+});
+
+test("check later mentions of the same value for conflicting audiences", () => {
+  const row = visitor("Minimum GPA: 3.2. The 3.2 GPA is for campus students only.");
+  assert.equal(row.gpa, null);
+  assert.equal(row.gpa_evidence, null);
+  assert.equal(visitor("Minimum GPA: 3.2. 3.2 GPA required.").gpa, "3.2");
+});
 
 test("pasted samples agree with the Python catalog", () => {
   const actual = sources.flatMap(s => previewRoutes(s.markdown, s.lab, s.url, s.institution));
